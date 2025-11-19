@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic-Tac-Toe — Play vs AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#071025; --card:#0b1220; --accent:#6366f1; --muted:#9aa6b2; --glass: rgba(255,255,255,0.02);
+    --white:#eef2ff;
+  }
+  *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#051028 0%,#071225 100%);color:var(--white)}
+  .wrap{max-width:980px;margin:28px auto;padding:20px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .title h1{margin:0;font-size:20px}
+  .title p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .layout{display:grid;grid-template-columns: 1fr 320px;gap:18px;margin-top:18px}
+  .board-wrap{display:flex;align-items:center;justify-content:center;padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);min-height:420px}
+  .board{width:min(60vmin,420px);height:min(60vmin,420px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:12px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#021428,#062033);box-shadow:0 8px 20px rgba(2,6,23,0.6)}
+  .cell{display:flex;align-items:center;justify-content:center;font-size:clamp(36px,9vmin,84px);font-weight:700;color:var(--white);background:rgba(255,255,255,0.02);border-radius:10px;cursor:pointer;user-select:none;transition:transform .12s, background .12s}
+  .cell:hover{transform:translateY(-4px)}
+  .cell.disabled{cursor:not-allowed;opacity:0.85}
+  .cell.x{color:#a78bfa} /* purple */
+  .cell.o{color:#fb923c} /* orange */
+  .cell.win{box-shadow:0 10px 30px rgba(99,102,241,0.12), inset 0 0 40px rgba(250,204,21,0.06)}
+  .panel{padding:14px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);min-height:420px;display:flex;flex-direction:column;gap:12px}
+  .group{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 12px;border-radius:10px;border:0;cursor:pointer;background:var(--accent);color:white;font-weight:700}
+  .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  select{padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--white)}
+  .status{padding:10px;border-radius:10px;background:rgba(255,255,255,0.02);font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .footer{margin-top:12px;color:var(--muted);font-size:13px}
+  @media (max-width:860px){ .layout{grid-template-columns:1fr} .board-wrap{order:2} .panel{order:1} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div class="title">
+        <h1>Tic-Tac-Toe • Play vs AI</h1>
+        <p>Human = X (default), Computer = O. Choose difficulty, restart anytime.</p>
+      </div>
+      <div class="muted">Made with ❤️ — Arpit Sharma</div>
+    </div>
+
+    <div class="layout">
+      <div class="board-wrap">
+        <div id="board" class="board" aria-label="Tic Tac Toe board"></div>
+      </div>
+
+      <aside class="panel">
+        <div class="group">
+          <div style="flex:1">
+            <div class="muted">AI Difficulty</div>
+            <select id="aiLevel">
+              <option value="1">Easy (random)</option>
+              <option value="2" selected>Medium (lookahead)</option>
+              <option value="3">Hard (perfect)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="group">
+          <button id="restart" class="btn">New Game</button>
+          <button id="swap" class="btn secondary">Swap Starter</button>
+        </div>
+
+        <div class="status" id="status">Status: Ready</div>
+        <div class="muted">Last result and next player shown above. Wins are highlighted.</div>
+
+        <div style="height:12px"></div>
+
+        <div class="muted">Scoreboard</div>
+        <div id="scoreboard" class="muted">You: 0 · Computer: 0 · Draws: 0</div>
+
+        <div class="footer">Tip: Hard uses full minimax (perfect play). Medium uses limited depth for quicker moves.</div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+/* Tic-Tac-Toe vs AI — single file */
+
+/* Game state:
+   board: 9 elements array, '' | 'X' | 'O'
+   human plays X (default) when humanStarts true else O
+   ai plays opposite
+*/
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const restartBtn = document.getElementById('restart');
+const swapBtn = document.getElementById('swap');
+const aiLevelEl = document.getElementById('aiLevel');
+const scoreboardEl = document.getElementById('scoreboard');
+
+let board = Array(9).fill('');
+let humanIsX = true; // who uses X: true -> human is X
+let humanTurn = true; // is it human's turn
+let gameOver = false;
+let scores = {human:0, ai:0, draw:0};
+let lastWinLine = null;
+
+const WIN_LINES = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+function renderBoard(){
+  boardEl.innerHTML = '';
+  for(let i=0;i<9;i++){
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (board[i] ? ' ' + board[i].toLowerCase() : '');
+    if(gameOver) cell.classList.add('disabled');
+    if(lastWinLine && lastWinLine.includes(i)) cell.classList.add('win');
+    cell.dataset.i = i;
+    cell.textContent = board[i];
+    cell.onclick = ()=> onCellClick(i);
+    boardEl.appendChild(cell);
+  }
+}
+
+function setStatus(txt){ statusEl.textContent = 'Status: ' + txt; }
+
+function onCellClick(i){
+  if(gameOver) return;
+  if(!humanTurn) return;
+  if(board[i]) return;
+  const humanMark = humanIsX ? 'X' : 'O';
+  const aiMark = humanIsX ? 'O' : 'X';
+  board[i] = humanMark;
+  humanTurn = false;
+  lastWinLine = null;
+  renderBoard();
+  const res = checkWinner(board);
+  if(res.winner){
+    finishGame(res.winner, res.line);
+    return;
+  } else if(res.draw){
+    finishGame(null, null);
+    return;
+  } else {
+    setStatus('Computer thinking...');
+    // Let AI move after tiny delay for UX
+    setTimeout(()=> aiMove(aiMark, humanMark), 250);
+  }
+}
+
+/* Check winner or draw */
+function checkWinner(b){
+  for(const line of WIN_LINES){
+    const [a,b1,c] = line;
+    if(b[a] && b[a] === b[b1] && b[a] === b[c]) return {winner: b[a], line};
+  }
+  if(b.every(Boolean)) return {draw:true};
+  return {};
+}
+
+function finishGame(winnerMark, line){
+  gameOver = true;
+  if(winnerMark){
+    lastWinLine = line;
+    const humanMark = humanIsX ? 'X' : 'O';
+    if(winnerMark === humanMark){
+      setStatus('You win! 🎉');
+      scores.human++;
+    } else {
+      setStatus('Computer wins 🤖');
+      scores.ai++;
+    }
+  } else {
+    setStatus("It's a draw.");
+    scores.draw++;
+  }
+  updateScoreUI();
+  renderBoard();
+}
+
+function updateScoreUI(){
+  scoreboardEl.textContent = `You: ${scores.human} · Computer: ${scores.ai} · Draws: ${scores.draw}`;
+}
+
+/* AI Move logic */
+function aiMove(aiMark, humanMark){
+  if(gameOver) return;
+  const level = Number(aiLevelEl.value);
+  let moveIndex = null;
+  if(level === 1){
+    // random
+    const empt = board.map((v,i)=> v?null:i).filter(x=>x!==null);
+    moveIndex = empt[Math.floor(Math.random()*empt.length)];
+  } else if(level === 2){
+    // medium: try to win/block, else depth-limited minimax (depth 2)
+    moveIndex = tryWinOrBlock(aiMark, humanMark);
+    if(moveIndex === null){
+      moveIndex = minimaxDecision(board, aiMark, humanMark, 2);
+    }
+  } else {
+    // hard: perfect play minimax full depth
+    moveIndex = tryWinOrBlock(aiMark, humanMark);
+    if(moveIndex === null) moveIndex = minimaxDecision(board, aiMark, humanMark, 9); // full search
+  }
+
+  if(moveIndex === null){
+    // fallback random
+    const empt = board.map((v,i)=> v?null:i).filter(x=>x!==null);
+    if(empt.length) moveIndex = empt[0];
+  }
+
+  if(moveIndex != null){
+    board[moveIndex] = aiMark;
+    humanTurn = true;
+    renderBoard();
+    const res = checkWinner(board);
+    if(res.winner){
+      finishGame(res.winner, res.line);
+      return;
+    } else if(res.draw){
+      finishGame(null, null);
+      return;
+    } else {
+      setStatus('Your move');
+    }
+  } else {
+    // no moves
+    finishGame(null,null);
+  }
+}
+
+/* Try immediate win or block */
+function tryWinOrBlock(aiMark, humanMark){
+  // win
+  for(let i=0;i<9;i++){
+    if(!board[i]){
+      board[i] = aiMark;
+      if(checkWinner(board).winner === aiMark){ board[i] = ''; return i; }
+      board[i] = '';
+    }
+  }
+  // block human
+  for(let i=0;i<9;i++){
+    if(!board[i]){
+      board[i] = humanMark;
+      if(checkWinner(board).winner === humanMark){ board[i] = ''; return i; }
+      board[i] = '';
+    }
+  }
+  return null;
+}
+
+/* Minimax driver returning index */
+function minimaxDecision(currBoard, aiMark, humanMark, maxDepth){
+  let bestScore = -Infinity;
+  let bestMove = null;
+  for(let i=0;i<9;i++){
+    if(!currBoard[i]){
+      currBoard[i] = aiMark;
+      const score = minimaxRec(currBoard, 0, false, aiMark, humanMark, maxDepth);
+      currBoard[i] = '';
+      if(score > bestScore){ bestScore = score; bestMove = i; }
+    }
+  }
+  return bestMove;
+}
+
+/* Minimax recursion:
+   returns score relative to aiMark (higher better for aiMark)
+*/
+function minimaxRec(bd, depth, isMaximizing, aiMark, humanMark, maxDepth){
+  const check = checkWinner(bd);
+  if(check.winner){
+    if(check.winner === aiMark) return 10 - depth;
+    if(check.winner === humanMark) return depth - 10;
+  } else if(check.draw) return 0;
+  if(depth >= maxDepth) return 0; // depth-limited draw-ish evaluation
+
+  if(isMaximizing){
+    let best = -Infinity;
+    for(let i=0;i<9;i++){
+      if(!bd[i]){
+        bd[i] = aiMark;
+        const val = minimaxRec(bd, depth+1, false, aiMark, humanMark, maxDepth);
+        bd[i] = '';
+        best = Math.max(best, val);
+      }
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for(let i=0;i<9;i++){
+      if(!bd[i]){
+        bd[i] = humanMark;
+        const val = minimaxRec(bd, depth+1, true, aiMark, humanMark, maxDepth);
+        bd[i] = '';
+        best = Math.min(best, val);
+      }
+    }
+    return best;
+  }
+}
+
+/* Controls */
+restartBtn.onclick = () => {
+  resetBoard();
+};
+swapBtn.onclick = () => {
+  humanIsX = !humanIsX;
+  resetBoard();
+};
+
+function resetBoard(){
+  board = Array(9).fill('');
+  gameOver = false;
+  lastWinLine = null;
+  // who starts:
+  humanTurn = humanIsX; // if humanIsX true, human (X) starts
+  setStatus(humanTurn ? 'Your move' : 'Computer thinking...');
+  renderBoard();
+  if(!humanTurn){
+    const aiMark = humanIsX ? 'O' : 'X';
+    const humanMark = humanIsX ? 'X' : 'O';
+    setTimeout(()=> aiMove(aiMark, humanMark), 300);
+  }
+}
+
+/* Initialize UI */
+updateScoreUI();
+resetBoard();
+renderBoard();
+</script>
+</body>
+</html>

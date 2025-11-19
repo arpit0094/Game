@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Connect Four vs AI</title>
+<style>
+  body {
+    margin: 0;
+    font-family: "Poppins", sans-serif;
+    background: radial-gradient(circle at center, #1e272e, #000);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  h1 {
+    margin: 20px;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px #fff;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(7, 80px);
+    grid-template-rows: repeat(6, 80px);
+    background: #0f2027;
+    border: 5px solid #fff;
+    border-radius: 12px;
+    box-shadow: 0 0 25px rgba(255,255,255,0.2);
+  }
+  .cell {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: #223;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .cell::after {
+    content: "";
+    position: absolute;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #0a0a0a;
+    top: 6px;
+    left: 6px;
+  }
+  .cell.red::after {
+    background: radial-gradient(circle at 30% 30%, #ff4d4d, #990000);
+  }
+  .cell.yellow::after {
+    background: radial-gradient(circle at 30% 30%, #ffeb3b, #b59f00);
+  }
+  #status {
+    margin-top: 20px;
+    font-size: 20px;
+    text-shadow: 0 0 10px #fff;
+  }
+  button {
+    margin-top: 15px;
+    padding: 10px 25px;
+    background: #3498db;
+    color: white;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  button:hover {
+    background: #2980b9;
+  }
+  @media (max-width: 600px) {
+    #board {
+      grid-template-columns: repeat(7, 50px);
+      grid-template-rows: repeat(6, 50px);
+    }
+    .cell {
+      width: 50px;
+      height: 50px;
+    }
+    .cell::after {
+      width: 42px;
+      height: 42px;
+      top: 4px;
+      left: 4px;
+    }
+  }
+</style>
+</head>
+<body>
+  <h1>🟡 Connect Four vs AI 🔴</h1>
+  <div id="board"></div>
+  <div id="status">Your turn (Red)</div>
+  <button onclick="resetGame()">Restart</button>
+
+<script>
+const ROWS = 6, COLS = 7;
+let board = [];
+let playerTurn = true;
+const boardDiv = document.getElementById("board");
+const statusDiv = document.getElementById("status");
+
+function createBoard() {
+  boardDiv.innerHTML = "";
+  board = Array.from({ length: ROWS }, () => Array(COLS).fill(""));
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+      cell.onclick = () => handleClick(c);
+      boardDiv.appendChild(cell);
+    }
+  }
+}
+
+function handleClick(col) {
+  if (!playerTurn) return;
+  const row = findEmptyRow(col);
+  if (row === -1) return;
+  makeMove(row, col, "red");
+  playerTurn = false;
+  if (checkWin("red")) {
+    statusDiv.textContent = "🎉 You win!";
+    return;
+  }
+  statusDiv.textContent = "AI thinking...";
+  setTimeout(aiMove, 700);
+}
+
+function findEmptyRow(col) {
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r][col] === "") return r;
+  }
+  return -1;
+}
+
+function makeMove(r, c, color) {
+  board[r][c] = color;
+  const cell = document.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+  cell.classList.add(color);
+}
+
+function aiMove() {
+  // Simple but smart AI: try to win, then block player, else random
+  for (let c = 0; c < COLS; c++) {
+    const r = findEmptyRow(c);
+    if (r === -1) continue;
+    board[r][c] = "yellow";
+    if (checkWin("yellow")) {
+      makeMove(r, c, "yellow");
+      statusDiv.textContent = "🤖 AI wins!";
+      return;
+    }
+    board[r][c] = "";
+  }
+  for (let c = 0; c < COLS; c++) {
+    const r = findEmptyRow(c);
+    if (r === -1) continue;
+    board[r][c] = "red";
+    if (checkWin("red")) {
+      board[r][c] = "";
+      makeMove(r, c, "yellow");
+      playerTurn = true;
+      statusDiv.textContent = "Your turn (Red)";
+      return;
+    }
+    board[r][c] = "";
+  }
+  let col;
+  const available = [];
+  for (let i = 0; i < COLS; i++) if (findEmptyRow(i) !== -1) available.push(i);
+  col = available[Math.floor(Math.random() * available.length)];
+  const row = findEmptyRow(col);
+  makeMove(row, col, "yellow");
+  if (checkWin("yellow")) {
+    statusDiv.textContent = "🤖 AI wins!";
+    return;
+  }
+  playerTurn = true;
+  statusDiv.textContent = "Your turn (Red)";
+}
+
+function checkWin(color) {
+  // Horizontal
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS - 3; c++)
+      if (board[r][c] === color && board[r][c+1] === color && board[r][c+2] === color && board[r][c+3] === color) return true;
+  // Vertical
+  for (let c = 0; c < COLS; c++)
+    for (let r = 0; r < ROWS - 3; r++)
+      if (board[r][c] === color && board[r+1][c] === color && board[r+2][c] === color && board[r+3][c] === color) return true;
+  // Diagonal /
+  for (let r = 3; r < ROWS; r++)
+    for (let c = 0; c < COLS - 3; c++)
+      if (board[r][c] === color && board[r-1][c+1] === color && board[r-2][c+2] === color && board[r-3][c+3] === color) return true;
+  // Diagonal \
+  for (let r = 0; r < ROWS - 3; r++)
+    for (let c = 0; c < COLS - 3; c++)
+      if (board[r][c] === color && board[r+1][c+1] === color && board[r+2][c+2] === color && board[r+3][c+3] === color) return true;
+  return false;
+}
+
+function resetGame() {
+  playerTurn = true;
+  createBoard();
+  statusDiv.textContent = "Your turn (Red)";
+}
+
+createBoard();
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Game Hub</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: radial-gradient(circle at top, #1b2735, #090a0f);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: #fff;
+  }
+  h1 {
+    font-size: 3em;
+    text-shadow: 0 0 20px #00bfff;
+    margin-bottom: 10px;
+    letter-spacing: 2px;
+    animation: glow 3s infinite alternate;
+  }
+  @keyframes glow {
+    from { text-shadow: 0 0 10px #00bfff; }
+    to { text-shadow: 0 0 25px #00ffff, 0 0 40px #00bfff; }
+  }
+  p {
+    font-size: 1.1em;
+    color: #ccc;
+    margin-bottom: 30px;
+  }
+  .games {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 40px;
+  }
+  .card {
+    width: 250px;
+    height: 320px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    box-shadow: 0 0 20px rgba(0,255,255,0.2);
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: 0.4s;
+    cursor: pointer;
+    position: relative;
+  }
+  .card:hover {
+    transform: translateY(-10px) scale(1.05);
+    box-shadow: 0 0 30px rgba(0,255,255,0.4);
+  }
+  .card img {
+    width: 90px;
+    height: 90px;
+    margin-bottom: 15px;
+    filter: drop-shadow(0 0 8px #00ffff);
+  }
+  .card h2 {
+    color: #00ffff;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .card p {
+    color: #bbb;
+    font-size: 0.95em;
+    margin: 0 15px;
+  }
+  a {
+    text-decoration: none;
+  }
+  footer {
+    position: absolute;
+    bottom: 10px;
+    color: #888;
+    font-size: 0.9em;
+  }
+  .circle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(0,255,255,0.05);
+    animation: float 8s infinite ease-in-out alternate;
+  }
+  .circle:nth-child(1) {
+    width: 200px; height: 200px;
+    top: 10%; left: 5%;
+    animation-delay: 0s;
+  }
+  .circle:nth-child(2) {
+    width: 300px; height: 300px;
+    bottom: 15%; right: 10%;
+    animation-delay: 2s;
+  }
+  @keyframes float {
+    from { transform: translateY(0px) rotate(0deg); }
+    to { transform: translateY(-30px) rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+  <div class="circle"></div>
+  <div class="circle"></div>
+
+  <h1>🎮 AI Game Hub</h1>
+  <p>Challenge the computer across three classic strategy games!</p>
+
+  <div class="games">
+    <a href="chess.html">
+      <div class="card">
+        <img src="https://cdn-icons-png.flaticon.com/512/2104/2104277.png" alt="Chess">
+        <h2>Chess</h2>
+        <p>Play strategic Chess against a smart AI opponent. Outsmart and checkmate!</p>
+      </div>
+    </a>
+
+    <a href="tictactoe.html">
+      <div class="card">
+        <img src="https://cdn-icons-png.flaticon.com/512/992/992703.png" alt="Tic Tac Toe">
+        <h2>Tic Tac Toe</h2>
+        <p>Classic X and O with AI intelligence. Can you beat perfection?</p>
+      </div>
+    </a>
+
+    <a href="connectingfour.html">
+      <div class="card">
+        <img src="https://cdn-icons-png.flaticon.com/512/3097/3097128.png" alt="Connect Four">
+        <h2>Connect Four</h2>
+        <p>Drop your discs, align four, and defeat the AI’s cunning strategy!</p>
+      </div>
+    </a>
+  </div>
+
+  <footer>© 2025 GameHub by Arpit Sharma | Powered by AI</footer>
+</body>
+</html>
